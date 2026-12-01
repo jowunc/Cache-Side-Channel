@@ -14,7 +14,7 @@
     container.innerHTML = `
       <section class="frq" aria-label="FLUSH+RELOAD cache side-channel simulator">
         <header class="frq__header">
-          <div class="frq__brand"><span class="frq__brand-icon" aria-hidden="true">🎮</span><strong>FLUSH+RELOAD · Cache Side-Channel Simulator</strong></div>
+          <div class="frq__brand"><span class="frq__brand-icon" aria-hidden="true">🎮</span><strong>Cache Quest · FLUSH+RELOAD</strong></div>
           <select class="frq__mode" aria-label="Experiment mode" data-mode><option value="hit">Demo · Victim accesses X</option><option value="miss">Demo · Victim accesses Y</option><option value="challenge">Hidden bit challenge</option></select>
         </header>
 
@@ -26,7 +26,7 @@
             </article>
             <article class="frq__card frq__controls-card">
               <span class="frq__card-icon" aria-hidden="true">☷</span>
-              <div><h3>Controls</h3><label>Monitor <select data-target><option value="2">X · line 2</option><option value="1">Y · line 1</option></select></label><button type="button" data-fr-play><span data-fr-play-icon>▶</span><span data-fr-play-label>Play</span></button><button type="button" data-fr-next><span>»</span>Step Next</button><button type="button" data-fr-prev><span>«</span>Step Prev</button><button type="button" data-fr-reset><span>↻</span>Reset</button></div>
+              <div><h3>Controls</h3><label>Monitor <select data-target><option value="2">X · line 2</option><option value="1">Y · line 1</option></select></label><button type="button" data-fr-play><span data-fr-play-icon>▶</span><span data-fr-play-label>Play</span></button><button type="button" data-fr-next><span aria-hidden="true">→</span><span data-next-label>Next step</span></button><button type="button" data-fr-prev><span aria-hidden="true">←</span>Previous step</button><button type="button" data-fr-reset><span>↻</span>Reset</button></div>
             </article>
           </aside>
 
@@ -47,7 +47,7 @@
         </div>
 
         <p class="frq__guide" aria-live="polite" data-guide></p>
-        <div class="frq__quiz" hidden><strong>Bit 1 selects X. Bit 0 selects Y. Which bit fits the reload?</strong> <button data-bit="0">Bit 0</button> <button data-bit="1">Bit 1</button> <button data-round>New round</button><p aria-live="polite" data-feedback></p></div>
+        <div class="frq__quiz" hidden><strong>Which location did the victim read?</strong> <button data-bit="0">Y · Bit 0</button> <button data-bit="1">X · Bit 1</button> <button data-round>New round</button><p aria-live="polite" data-feedback></p></div>
         <div class="frq__timeline" aria-label="FLUSH+RELOAD stage timeline">
           ${phases.map((phase, index) => `<button type="button" data-fr-phase-index="${index}" class="frq__phase ${index === 0 ? "is-active" : ""}"><span class="frq__phase-dot">${index + 1}</span><strong>${phase}</strong></button>`).join("")}
         </div>
@@ -84,22 +84,23 @@
       const step = state.steps[state.index];
       const challenge = container.querySelector("[data-mode]").value === "challenge";
       const blind = challenge && !state.answered;
-      const prompts = ["Start by flushing the monitored line.", "Next, let the victim act.", "The victim chose a location. Reload your monitored line.", "Below 100 cycles suggests a hit. Advance to INFER.", "A hit suggests the monitored location. A miss suggests the other location. Choose the secret bit."];
+      const prompts = ["Start by flushing the monitored line.", "Next, let the victim act.", "The victim privately read X or Y. Reload the monitored line to see its timing.", "Below 100 cycles suggests a hit. Advance to INFER.", "A hit suggests the monitored location. A miss suggests the other location. Choose the secret bit."];
       container.querySelector(".frq__quiz").hidden = !challenge;
       container.querySelectorAll("[data-bit]").forEach(b => b.disabled = state.index !== 4 || state.answered);
-      container.querySelector("[data-guide]").textContent = (blind ? prompts[state.index] : step.subtitle) + "  +" + step.cost + " simulated cycles";
+      container.querySelector("[data-guide]").textContent = (blind ? prompts[state.index] : step.subtitle) + (step.cost ? "  +" + step.cost + " simulated cycles" : "");
       container.querySelector("[data-fr-stage]").textContent = `${state.index ? "Step " + state.index + ": " : ""}${step.title}`;
       container.dataset.phase = step.phase;
       container.querySelector("[data-fr-cycles]").textContent = step.measurement === null ? "—" : step.measurement + " cycles";
       container.querySelector("[data-total]").textContent = step.cycles;
       container.querySelector("[data-target-name]").textContent = state.target === 2 ? "X" : "Y";
-      container.querySelector("[data-fr-inference]").textContent = blind ? "Make your prediction" : step.inference;
+      container.querySelector("[data-fr-inference]").textContent = blind ? (step.measurement === null ? "Waiting for reload" : "Use the reload time") : step.inference;
 
       const cache = container.querySelector("[data-fr-cache]");
       cache.innerHTML = lines.map((line) => {
+        if (challenge && line.id !== 1 && line.id !== 2) return "";
         const cached = !blind && Boolean(step.cache[line.id]);
         const monitored = line.monitored ? " <em>X</em>" : line.id === 1 ? " <em>Y</em>" : "";
-        return `<div class="frq__line ${cached ? "is-cached" : ""} ${(!blind || step.phase !== "VICTIM") && line.id === step.touched ? "touch-" + step.phase : ""}"><span>${line.label}${monitored}</span><b>${blind ? "?" : cached ? "✓" : "–"}</b></div>`;
+        return `<div class="frq__line ${cached ? "is-cached" : ""} ${(!blind || step.phase !== "VICTIM") && line.id === step.touched ? "touch-" + step.phase : ""}"><span>${line.label}${monitored}</span><b>${blind && (line.id === 1 || line.id === 2) ? '<span aria-label="State concealed" title="State concealed">🔒</span>' : cached ? "✓" : "–"}</b></div>`;
       }).join("");
 
       const result = container.querySelector("[data-fr-result]");
@@ -119,10 +120,12 @@
       });
 
       container.querySelector("[data-fr-prev]").disabled = state.index === 0;
+      container.querySelector("[data-next-label]").textContent = ["Flush line", "Run victim step", "Reload line", "Interpret result", "Round complete"][state.index];
       container.querySelector("[data-fr-next]").disabled = state.index === state.steps.length - 1;
 
 
       const marker = container.querySelector("[data-fr-marker]");
+      marker.hidden = step.measurement === null;
       const caption = container.querySelector("[data-fr-timing-caption]");
       if (step.measurement) {
 

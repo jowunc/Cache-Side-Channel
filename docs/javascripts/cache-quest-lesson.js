@@ -121,7 +121,7 @@
     summary.textContent = "Advanced · edit and run the C source";
     widget.before(advanced);
     const prompt = document.createElement("p");
-    prompt.textContent = "Try a miss. Run the original program, then comment out the line marked “Victim reads X” and run it again. Both runs bring X into the cache. Which value did cached hold when latency was assigned?";
+    prompt.textContent = "Try a miss. Run the original program, then comment out the assignment directly below “The victim reads X” and run it again. Both runs bring X into the cache. Which value did cached hold when latency was assigned?";
     advanced.append(summary, prompt, widget);
 
   }

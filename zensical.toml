@@ -11,6 +11,7 @@ extra_javascript = ["javascripts/python-runner-loader.js", "javascripts/cache-qu
 nav = [
   {"Research overview" = "index.md"},
   {"FLUSH+RELOAD lesson" = "flush-reload.md"},
+  {"Spectre" = "spectre.md"},
   {"Cache Quest" = "cache-quest.html"},
 ]
 
