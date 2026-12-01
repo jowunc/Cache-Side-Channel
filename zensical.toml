@@ -2,7 +2,7 @@
 site_name = "COMP 495 · Cache Side Channels"
 site_description = "An interactive FLUSH+RELOAD lesson by Justin Owusu."
 site_author = "Justin Owusu"
-copyright = "Copyright (c) 2026 Kris Jordan and Izzi Hinks"
+copyright = "© 2026 Justin Owusu and Kaki Ryan"
 docs_dir = "docs"
 site_dir = "site"
 dev_addr = "0.0.0.0:8000"
